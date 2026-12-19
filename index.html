@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Franklin Gothic Medium", Arial, sans-serif;
+      background: aliceblue;
+      color: #111;
+    }
+    .root {
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .body {
+      width: min(1000px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .search-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 20px;
+    }
+    .search-container input {
+      width: 700px;
+      max-width: 70vw;
+      padding: 20px;
+      border: 1px solid #bbb;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    .search-container button {
+      border: 0;
+      border-radius: 10px;
+      padding: 20px 30px;
+      font-family: "Courier New", monospace;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .search-results {
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <div class="body">
+      <form class="search-container" id="searchForm">
+        <input id="searchInput" type="search" placeholder="Search..." autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+      <div class="search-results" id="searchResults">
+        <p>Search results will appear here.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const index = [
+      {
+        title: "smack down comes the pain",
+        text: "smack down WWE wrestling game PS2 download",
+        page: "test.html"
+      },
+      {
+        title: "fifa 07",
+        text: "fifa soccer 07 football game PS2 download",
+        page: "test.html"
+      },
+      {
+        title: "wwe 2008",
+        text: "wwe smackdown vs raw 2008 wrestling game PS2 download",
+        page: "test.html"
+      }
+    ];
+
+    document.getElementById("searchForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const results = document.getElementById("searchResults");
+
+      if (!query) {
+        results.innerHTML = "<p>Search results will appear here.</p>";
+        return;
+      }
+
+      const matches = index.filter(item =>
+        item.title.toLowerCase().includes(query) ||
+        item.text.toLowerCase().includes(query)
+      );
+
+      results.innerHTML = matches.length
+        ? matches.map(item =>
+            `<p><a href="${item.page}?search=${encodeURIComponent(item.title)}">${item.title}</a></p>`
+          ).join("")
+        : "<p>No results found.</p>";
+    });
+  </script>
+</body>
+</html>
