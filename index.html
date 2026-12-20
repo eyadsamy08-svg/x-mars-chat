@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,147 +47,75 @@
       font-size: 16px;
       cursor: pointer;
     }
+    .search-container button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
     .search-results {
       width: 100%;
       padding: 20px;
-      text-align: center;
+      text-align: right;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
   <div class="root">
     <div class="body">
-      <form class="search-container" id="searchForm" role="search">
-        <input id="searchInput" type="search" placeholder="ابحث عن لعبة أو كلمة..." aria-label="ابحث داخل الموقع" autocomplete="off">
-        <button type="submit">بحث</button>
+      <form class="search-container" id="askForm">
+        <input id="questionInput" type="search" placeholder="اسأل أي سؤال..." aria-label="اكتب سؤالك" autocomplete="off" minlength="2" maxlength="4000" required>
+        <button id="askButton" type="submit">اسأل</button>
       </form>
-      <div class="search-results" id="searchResults" role="status" aria-live="polite">
-        <p>اكتب كلمة للبحث في محتوى الموقع.</p>
+      <div class="search-results" id="answer" role="status" aria-live="polite">
+        اكتب سؤالك، وستظهر الإجابة هنا.
       </div>
+      <p>تُرسل الأسئلة إلى Gemini لإنشاء الإجابات. لا تدخل معلومات سرية.</p>
     </div>
   </div>
 
   <script>
-    const searchForm = document.getElementById("searchForm");
-    const searchInput = document.getElementById("searchInput");
-    const searchResults = document.getElementById("searchResults");
-    let siteItems = [];
-    let indexReady = false;
-    let indexError = false;
+    const askForm = document.getElementById("askForm");
+    const questionInput = document.getElementById("questionInput");
+    const askButton = document.getElementById("askButton");
+    const answer = document.getElementById("answer");
 
-    function normalize(value) {
-      return value
-        .toLocaleLowerCase("ar")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, "")
-        .replace(/[أإآ]/g, "ا")
-        .replace(/ى/g, "ي")
-        .replace(/ة/g, "ه")
-        .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ")
-        .trim();
-    }
-
-    async function loadSiteContent() {
-      const pages = ["test.html"];
-      const pageItems = await Promise.all(pages.map(async page => {
-        const response = await fetch(page);
-        if (!response.ok) {
-          throw new Error(`تعذر تحميل ${page} (${response.status}).`);
-        }
-
-        const html = await response.text();
-        const pageDocument = new DOMParser().parseFromString(html, "text/html");
-        const cards = [...pageDocument.querySelectorAll(".game")];
-
-        if (!cards.length) {
-          return [{
-            title: pageDocument.title || page,
-            content: pageDocument.body.textContent || "",
-            url: page
-          }];
-        }
-
-        return cards.map(card => {
-          const title = card.querySelector("h2")?.textContent.trim() || page;
-          const imageText = [...card.querySelectorAll("img")]
-            .map(image => image.alt)
-            .join(" ");
-          return {
-            title,
-            content: `${card.textContent} ${imageText}`,
-            url: `${page}?search=${encodeURIComponent(title)}`
-          };
-        });
-      }));
-
-      return pageItems.flat();
-    }
-
-    function showMessage(message) {
-      searchResults.textContent = message;
-    }
-
-    function showMatches(matches) {
-      searchResults.replaceChildren();
-      matches.forEach(item => {
-        const result = document.createElement("p");
-        const link = document.createElement("a");
-        const summary = document.createElement("small");
-
-        link.href = item.url;
-        link.textContent = item.title;
-        summary.textContent = item.content;
-        result.append(link, document.createElement("br"), summary);
-        searchResults.append(result);
-      });
-    }
-
-    function searchSite() {
-      if (indexError) return;
-      if (!indexReady) {
-        showMessage("جاري تحميل محتوى الموقع للبحث...");
-        return;
-      }
-
-      const query = normalize(searchInput.value);
-      if (!query) {
-        showMessage("اكتب كلمة للبحث في محتوى الموقع.");
-        return;
-      }
-
-      const terms = query.split(/\s+/);
-      const matches = siteItems.filter(item => {
-        const content = normalize(`${item.title} ${item.content}`);
-        const compactContent = content.replace(/\s/g, "");
-        return terms.every(term =>
-          content.includes(term) || compactContent.includes(term)
-        );
-      });
-
-      if (matches.length) {
-        showMatches(matches);
-      } else {
-        showMessage("لا توجد نتائج مطابقة في محتوى صفحات الموقع.");
-      }
-    }
-
-    searchForm.addEventListener("submit", event => {
+    askForm.addEventListener("submit", async event => {
       event.preventDefault();
-      searchSite();
-    });
-    searchInput.addEventListener("input", searchSite);
 
-    loadSiteContent()
-      .then(items => {
-        siteItems = items;
-        indexReady = true;
-        searchSite();
-      })
-      .catch(error => {
-        indexError = true;
-        console.error("Failed to load the site search index:", error);
-        showMessage("تعذر تحميل صفحات البحث. شغّل الموقع من start-search.bat أو عبر Live Server.");
-      });
+      const query = questionInput.value.trim();
+      if (query.length < 2) {
+        answer.textContent = "اكتب سؤالًا من حرفين على الأقل.";
+        return;
+      }
+
+      askButton.disabled = true;
+      answer.textContent = "جاري إعداد الإجابة...";
+
+      try {
+        const response = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query })
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `فشل الطلب (${response.status}).`);
+        }
+        if (typeof data.answer !== "string" || !data.answer.trim()) {
+          throw new Error("لم تصل إجابة من الخادم.");
+        }
+
+        answer.textContent = data.answer;
+      } catch (error) {
+        console.error("AI search request failed:", error);
+        answer.textContent = error instanceof TypeError
+          ? "تعذر الاتصال بخادم الإجابات. افتح start-search.bat وشغّل الخادم، ثم افتح http://127.0.0.1:3000."
+          : error.message;
+      } finally {
+        askButton.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
