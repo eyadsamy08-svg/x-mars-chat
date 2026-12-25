@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- saved from url=(0022)http://127.0.0.1:3000/ -->
+<html lang="ar" dir="rtl"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Franklin Gothic Medium", Arial, sans-serif;
+      background: aliceblue;
+      color: #111;
+    }
+    .root {
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .body {
+      width: min(1000px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .search-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 20px;
+    }
+    .search-container input {
+      width: 700px;
+      max-width: 70vw;
+      padding: 20px;
+      border: 1px solid #bbb;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    .search-container button {
+      border: 0;
+      border-radius: 10px;
+      padding: 20px 30px;
+      font-family: "Courier New", monospace;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .search-container button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+    .search-results {
+      width: 100%;
+      padding: 20px;
+      text-align: right;
+    }
+    .search-summary, .search-result {
+      margin: 12px 0;
+      padding: 16px;
+      border-radius: 10px;
+      background: white;
+    }
+    .search-results a {
+      color: #0645ad;
+    }
+    .search-result-list {
+      padding: 0;
+      list-style: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <div class="body">
+      <form class="search-container" id="searchForm">
+        <input id="questionInput" type="search" placeholder="ابحث في الإنترنت..." aria-label="اكتب ما تريد البحث عنه" autocomplete="off" minlength="2" maxlength="4000" required="">
+        <button id="searchButton" type="submit">بحث</button>
+      </form>
+      <div class="search-results" id="searchResults" role="status" aria-live="polite" aria-busy="false">
+        اكتب ما تريد البحث عنه، وستظهر الإجابات والروابط هنا.
+      </div>
+      <p>مصدر البحث DuckDuckGo، وعند عدم توفر إجابة فورية نعرض نتائج من ويكيبيديا.</p>
+    </div>
+  </div>
+  <script src="./index_files/search.js.download" defer=""></script>
+
+ </body></html>
