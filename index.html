@@ -84,6 +84,100 @@
       <p>مصدر البحث DuckDuckGo، وعند عدم توفر إجابة فورية نعرض نتائج من ويكيبيديا.</p>
     </div>
   </div>
-  <script src="/search.js" defer></script>
+  <script>
+    const searchForm = document.getElementById("searchForm");
+    const questionInput = document.getElementById("questionInput");
+    const searchButton = document.getElementById("searchButton");
+    const searchResults = document.getElementById("searchResults");
+
+    function addSearchResult(container, result) {
+      const item = document.createElement("li");
+      item.className = "search-result";
+
+      const link = document.createElement("a");
+      link.href = result.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = result.title;
+      item.appendChild(link);
+
+      if (result.snippet) {
+        const snippet = document.createElement("p");
+        snippet.textContent = result.snippet;
+        item.appendChild(snippet);
+      }
+      container.appendChild(item);
+    }
+
+    searchForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const query = questionInput.value.trim();
+      if (query.length < 2) {
+        searchResults.textContent = "اكتب حرفين على الأقل للبحث.";
+        return;
+      }
+
+      searchButton.disabled = true;
+      searchResults.setAttribute("aria-busy", "true");
+      searchResults.textContent = "جاري البحث...";
+
+      try {
+        const response = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `فشل البحث (${response.status}).`);
+
+        searchResults.replaceChildren();
+        if (data.source === "Wikipedia") {
+          const sourceNote = document.createElement("p");
+          sourceNote.textContent = "لا تتوفر إجابة فورية؛ هذه نتائج من ويكيبيديا:";
+          searchResults.appendChild(sourceNote);
+        }
+
+        if (data.abstract) {
+          const summary = document.createElement("section");
+          summary.className = "search-summary";
+          const heading = document.createElement("h2");
+          heading.textContent = data.heading || query;
+          summary.appendChild(heading);
+
+          const description = document.createElement("p");
+          description.textContent = data.abstract;
+          summary.appendChild(description);
+
+          if (data.abstractUrl) {
+            const source = document.createElement("a");
+            source.href = data.abstractUrl;
+            source.target = "_blank";
+            source.rel = "noopener noreferrer";
+            source.textContent = "المصدر";
+            summary.appendChild(source);
+          }
+          searchResults.appendChild(summary);
+        }
+
+        const results = Array.isArray(data.results) ? data.results : [];
+        if (results.length) {
+          const list = document.createElement("ul");
+          list.className = "search-result-list";
+          results.forEach(result => addSearchResult(list, result));
+          searchResults.appendChild(list);
+        }
+
+        if (!data.abstract && !results.length) {
+          searchResults.textContent = "لم يعثر DuckDuckGo على إجابة فورية لهذا البحث. جرّب كلمات أخرى.";
+        }
+      } catch (error) {
+        console.error("Search request failed:", error);
+        searchResults.textContent = error.message || "تعذر إكمال البحث. حاول مرة أخرى.";
+      } finally {
+        searchButton.disabled = false;
+        searchResults.setAttribute("aria-busy", "false");
+      }
+    });
+  </script>
 </body>
 </html> 
